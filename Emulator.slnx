@@ -1,4 +1,46 @@
 <Solution>
-  <Project Path="Cpu6502.Tests/Cpu6502.Tests.csproj" />
-  <Project Path="Cpu6502_10/Cpu6502_10.csproj" />
+  <Folder Name="/Assembler/" Id="66677fc4-0995-c1ab-06c9-18d3887aaed3">
+    <Project Path="Assembler/Fluent/FluentAssembler.Tests/FluentAssembler.Tests.csproj" />
+    <Project Path="Assembler/Fluent/FluentAssembler/FluentAssembler.csproj" Id="678d9f9d-9dc5-4508-80a9-d9f3bfc39d42" />
+    <Project Path="Assembler/Xa65.Cli/Xa65.Cli.csproj" />
+    <Project Path="Assembler/Xa65.Tests/Xa65.Tests.csproj" />
+    <Project Path="Assembler/Xa65/Xa65.csproj" />
+  </Folder>
+  <Folder Name="/Cpu/" />
+  <Folder Name="/Cpu/64Doc/">
+    <Project Path="Cpu/64doc/Nmos6502.Runner/Nmos6502.Runner.csproj" />
+    <Project Path="Cpu/64doc/Nmos6502.Tests/Nmos6502.Tests.csproj" />
+    <Project Path="Cpu/64doc/Nmos6502/Nmos6502.csproj" />
+  </Folder>
+  <Folder Name="/Cpu/Arlet/">
+    <Project Path="Cpu/Arlet/Arlet6502/Arlet6502.csproj" />
+  </Folder>
+  <Folder Name="/Cpu/GateByGate/">
+    <Project Path="Cpu/GateByGate/Cpu6502.Tests/Cpu6502.Tests.csproj" />
+    <Project Path="Cpu/GateByGate/Cpu6502_10/Cpu6502_10.csproj" />
+  </Folder>
+  <Folder Name="/Crtc/">
+    <Project Path="Crtc/Crtc6545Tests/Crtc6545Tests.csproj" />
+    <Project Path="Crtc/Crtc6545Visualizer/Crtc6545Visualizer.csproj" />
+    <Project Path="Crtc/Mos6545/Mos6545.csproj" />
+  </Folder>
+  <Folder Name="/Machines/" />
+  <Folder Name="/Machines/BenEater/">
+    <Project Path="Machines/BenEater/BenEater.Tests/BenEater.Tests.csproj" />
+    <Project Path="Machines/BenEater/BenEater/BenEater.csproj" />
+  </Folder>
+  <Folder Name="/Machines/BenEater/Videos/" />
+  <Folder Name="/Machines/BenEater/Videos/01/">
+    <File Path="Machines/BenEater/Videos/01/README.md" />
+  </Folder>
+  <Folder Name="/Machines/BenEater/Videos/01/src/">
+    <Project Path="Machines/BenEater/Videos/01/src/BenEater_01.csproj" />
+  </Folder>
+  <Folder Name="/Machines/Nes/">
+    <Project Path="Machines/Nes/Nes.csproj" Id="3557b220-bbb8-4254-9a25-657efed2eb73" />
+  </Folder>
+  <Folder Name="/Machines/Pet/">
+    <Project Path="Machines/Pet/PetEmulator.Tests/PetEmulator.Tests.csproj" />
+    <Project Path="Machines/Pet/PetEmulator/PetEmulator.csproj" />
+  </Folder>
 </Solution>

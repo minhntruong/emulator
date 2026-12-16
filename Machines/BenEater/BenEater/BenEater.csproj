@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ConsoleGUI" Version="1.4.2" />   <!-- for its Disassembler -->
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="hd44780-webview.html" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Assembler\Fluent\FluentAssembler\FluentAssembler.csproj" />
+    <ProjectReference Include="..\..\..\Cpu\Arlet\Arlet6502\Arlet6502.csproj" />
+  </ItemGroup>
+
+</Project>

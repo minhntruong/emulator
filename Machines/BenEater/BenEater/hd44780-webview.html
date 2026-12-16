@@ -1,0 +1,277 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HD44780 Visualizer</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1b1b; display: flex;
+               align-items: center; justify-content: center; }
+  .bezel { padding: 18px; background: #2a2a2a; border-radius: 10px;
+           box-shadow: inset 0 0 0 2px #111; }
+  canvas { display: block; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+<div class="bezel"><canvas id="lcd"></canvas></div>
+<script>
+"use strict";
+
+/* ---------------- Character ROM (A00 / Japanese variant) ----------------
+   ASCII range as a 5x7 column font (LSB = top row). Codes the table does not
+   cover are rasterized from a Unicode stand-in as a placeholder. For pixel-exact
+   output, replace FONT with a full 256-entry dump of the A00 ROM. */
+const FONT = {
+0x20:[0,0,0,0,0],0x21:[0,0,0x5F,0,0],0x22:[0,7,0,7,0],0x23:[0x14,0x7F,0x14,0x7F,0x14],
+0x24:[0x24,0x2A,0x7F,0x2A,0x12],0x25:[0x23,0x13,0x08,0x64,0x62],0x26:[0x36,0x49,0x56,0x20,0x50],
+0x27:[0,5,3,0,0],0x28:[0,0x1C,0x22,0x41,0],0x29:[0,0x41,0x22,0x1C,0],0x2A:[8,0x2A,0x1C,0x2A,8],
+0x2B:[8,8,0x3E,8,8],0x2C:[0,0x50,0x30,0,0],0x2D:[8,8,8,8,8],0x2E:[0,0x60,0x60,0,0],
+0x2F:[0x20,0x10,8,4,2],0x30:[0x3E,0x51,0x49,0x45,0x3E],0x31:[0,0x42,0x7F,0x40,0],
+0x32:[0x42,0x61,0x51,0x49,0x46],0x33:[0x21,0x41,0x45,0x4B,0x31],0x34:[0x18,0x14,0x12,0x7F,0x10],
+0x35:[0x27,0x45,0x45,0x45,0x39],0x36:[0x3C,0x4A,0x49,0x49,0x30],0x37:[1,0x71,9,5,3],
+0x38:[0x36,0x49,0x49,0x49,0x36],0x39:[6,0x49,0x49,0x29,0x1E],0x3A:[0,0x36,0x36,0,0],
+0x3B:[0,0x56,0x36,0,0],0x3C:[8,0x14,0x22,0x41,0],0x3D:[0x14,0x14,0x14,0x14,0x14],
+0x3E:[0,0x41,0x22,0x14,8],0x3F:[2,1,0x51,9,6],0x40:[0x32,0x49,0x79,0x41,0x3E],
+0x41:[0x7E,0x11,0x11,0x11,0x7E],0x42:[0x7F,0x49,0x49,0x49,0x36],0x43:[0x3E,0x41,0x41,0x41,0x22],
+0x44:[0x7F,0x41,0x41,0x22,0x1C],0x45:[0x7F,0x49,0x49,0x49,0x41],0x46:[0x7F,9,9,1,1],
+0x47:[0x3E,0x41,0x41,0x51,0x32],0x48:[0x7F,8,8,8,0x7F],0x49:[0,0x41,0x7F,0x41,0],
+0x4A:[0x20,0x40,0x41,0x3F,1],0x4B:[0x7F,8,0x14,0x22,0x41],0x4C:[0x7F,0x40,0x40,0x40,0x40],
+0x4D:[0x7F,2,4,2,0x7F],0x4E:[0x7F,4,8,0x10,0x7F],0x4F:[0x3E,0x41,0x41,0x41,0x3E],
+0x50:[0x7F,9,9,9,6],0x51:[0x3E,0x41,0x51,0x21,0x5E],0x52:[0x7F,9,0x19,0x29,0x46],
+0x53:[0x46,0x49,0x49,0x49,0x31],0x54:[1,1,0x7F,1,1],0x55:[0x3F,0x40,0x40,0x40,0x3F],
+0x56:[0x1F,0x20,0x40,0x20,0x1F],0x57:[0x7F,0x20,0x18,0x20,0x7F],0x58:[0x63,0x14,8,0x14,0x63],
+0x59:[3,4,0x78,4,3],0x5A:[0x61,0x51,0x49,0x45,0x43],0x5B:[0,0x7F,0x41,0x41,0],
+0x5C:[0x15,0x16,0x7C,0x16,0x15] /* ¥ on A00 */,0x5D:[0,0x41,0x41,0x7F,0],0x5E:[4,2,1,2,4],
+0x5F:[0x40,0x40,0x40,0x40,0x40],0x60:[0,1,2,4,0],0x61:[0x20,0x54,0x54,0x54,0x78],
+0x62:[0x7F,0x48,0x44,0x44,0x38],0x63:[0x38,0x44,0x44,0x44,0x20],0x64:[0x38,0x44,0x44,0x48,0x7F],
+0x65:[0x38,0x54,0x54,0x54,0x18],0x66:[8,0x7E,9,1,2],0x67:[8,0x14,0x54,0x54,0x3C],
+0x68:[0x7F,8,4,4,0x78],0x69:[0,0x44,0x7D,0x40,0],0x6A:[0x20,0x40,0x44,0x3D,0],
+0x6B:[0,0x7F,0x10,0x28,0x44],0x6C:[0,0x41,0x7F,0x40,0],0x6D:[0x7C,4,0x18,4,0x78],
+0x6E:[0x7C,8,4,4,0x78],0x6F:[0x38,0x44,0x44,0x44,0x38],0x70:[0x7C,0x14,0x14,0x14,8],
+0x71:[8,0x14,0x14,0x18,0x7C],0x72:[0x7C,8,4,4,8],0x73:[0x48,0x54,0x54,0x54,0x20],
+0x74:[4,0x3F,0x44,0x40,0x20],0x75:[0x3C,0x40,0x40,0x20,0x7C],0x76:[0x1C,0x20,0x40,0x20,0x1C],
+0x77:[0x3C,0x40,0x30,0x40,0x3C],0x78:[0x44,0x28,0x10,0x28,0x44],0x79:[0x0C,0x50,0x50,0x50,0x3C],
+0x7A:[0x44,0x64,0x54,0x4C,0x44],0x7B:[0,8,0x36,0x41,0],0x7C:[0,0,0x7F,0,0],
+0x7D:[0,0x41,0x36,8,0],0x7E:[8,8,0x2A,0x1C,8] /* → */,0x7F:[8,0x1C,0x2A,8,8] /* ← */,
+0xFF:[0x7F,0x7F,0x7F,0x7F,0x7F]
+};
+
+// Unicode stand-ins for A00 codes without a bitmap above (placeholder rendering).
+const STANDIN = {};
+for (let c = 0xA1; c <= 0xDF; c++) STANDIN[c] = String.fromCharCode(0xFF61 + c - 0xA1); // ｡..ﾟ
+"αäβεμσρg√⁻j˟¢£ñöpqθ∞ΩüΣπxy千万円÷ ".split("").forEach((ch, i) => STANDIN[0xE0 + i] = ch);
+
+const glyphCache = new Map();
+function romGlyph(code) {                       // -> array of 8 rows, 5 bits each (bit4 = left)
+  if (glyphCache.has(code)) return glyphCache.get(code);
+  const rows = new Array(8).fill(0);
+  if (FONT[code]) {
+    FONT[code].forEach((col, x) => {
+      for (let y = 0; y < 7; y++) if ((col >> y) & 1) rows[y] |= 1 << (4 - x);
+    });
+  } else if (STANDIN[code]) {
+    rasterize(STANDIN[code], rows);
+  }
+  glyphCache.set(code, rows);
+  return rows;
+}
+
+function rasterize(ch, rows) {                  // crude downsample of a system font into 5x7
+  const S = 10, c = document.createElement("canvas");
+  c.width = 5 * S; c.height = 7 * S;
+  const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = `${7 * S}px sans-serif`;
+  g.fillText(ch, c.width / 2, c.height / 2 + S * 0.4);
+  const px = g.getImageData(0, 0, c.width, c.height).data;
+  for (let y = 0; y < 7; y++) for (let x = 0; x < 5; x++) {
+    let sum = 0;
+    for (let dy = 0; dy < S; dy++) for (let dx = 0; dx < S; dx++)
+      sum += px[((y * S + dy) * c.width + x * S + dx) * 4 + 3];
+    if (sum / (S * S) > 70) rows[y] |= 1 << (4 - x);
+  }
+}
+
+/* ---------------- Controller model ---------------- */
+class HD44780 {
+  constructor(cols, rows) { this.cols = cols; this.rows = rows; this.reset(); }
+
+  reset() {
+    this.ddram = new Uint8Array(128).fill(0x20);
+    this.cgram = new Uint8Array(64);
+    this.ac = 0; this.useCG = false;
+    this.inc = true; this.autoShift = false;
+    this.displayOn = false; this.cursorOn = false; this.blinkOn = false;
+    this.twoLine = this.rows > 1; this.bus8 = true; this.pendingNibble = null;
+    this.shift = 0;
+  }
+
+  // 4-bit bus: feed one nibble at a time (high nibble first), like the D4-D7 pins.
+  write4(rs, nibble) {
+    nibble &= 0xF;
+    if (this.bus8) return rs ? this.data(nibble << 4) : this.command(nibble << 4);
+    if (this.pendingNibble === null) { this.pendingNibble = nibble; return; }
+    const byte = (this.pendingNibble << 4) | nibble;
+    this.pendingNibble = null;
+    rs ? this.data(byte) : this.command(byte);
+  }
+
+  command(b) {
+    b &= 0xFF;
+    if (b & 0x80) { this.useCG = false; this.ac = b & 0x7F; }                    // set DDRAM addr
+    else if (b & 0x40) { this.useCG = true; this.ac = b & 0x3F; }                // set CGRAM addr
+    else if (b & 0x20) {                                                         // function set
+      this.bus8 = !!(b & 0x10); this.twoLine = !!(b & 0x08); this.pendingNibble = null;
+    }
+    else if (b & 0x10) {                                                         // cursor/display shift
+      const right = !!(b & 0x04);
+      if (b & 0x08) this.shift = (this.shift + (right ? 1 : -1) + 40) % 40;
+      else this.ac = this.nextDD(this.ac, right ? 1 : -1);
+    }
+    else if (b & 0x08) {                                                         // display on/off
+      this.displayOn = !!(b & 4); this.cursorOn = !!(b & 2); this.blinkOn = !!(b & 1);
+    }
+    else if (b & 0x04) { this.inc = !!(b & 2); this.autoShift = !!(b & 1); }    // entry mode
+    else if (b & 0x02) { this.ac = 0; this.useCG = false; this.shift = 0; }      // return home
+    else if (b & 0x01) {                                                         // clear display
+      this.ddram.fill(0x20); this.ac = 0; this.useCG = false; this.shift = 0; this.inc = true;
+    }
+  }
+
+  data(b) {
+    b &= 0xFF;
+    const step = this.inc ? 1 : -1;
+    if (this.useCG) { this.cgram[this.ac] = b & 0x1F; this.ac = (this.ac + step) & 0x3F; return; }
+    this.ddram[this.ac] = b;
+    this.ac = this.nextDD(this.ac, step);
+    if (this.autoShift) this.shift = (this.shift + (this.inc ? -1 : 1) + 40) % 40;
+  }
+
+  nextDD(a, step) {                     // DDRAM address counter with the chip's wraparound
+    if (!this.twoLine) return (a + step + 80) % 80;
+    const line = a >= 0x40 ? 1 : 0, off = (a & 0x3F) + step;
+    if (off > 0x27) return line ? 0x00 : 0x40;
+    if (off < 0) return line ? 0x27 : 0x67;
+    return line * 0x40 + off;
+  }
+
+  addrAt(r, c) {                         // DDRAM address shown in visible cell (r, c)
+    if (!this.twoLine) {
+      const i = r * this.cols + c;       // 1-line mode: panel is one long 80-char line
+      return (i - this.shift + 80) % 80;
+    }
+    const line = r % 2, col = (r >= 2 ? this.cols : 0) + c;
+    return line * 0x40 + ((col - this.shift) % 40 + 40) % 40;
+  }
+
+  glyph(code) {
+    if (code < 0x10) {                   // codes 0-7 (mirrored at 8-15) read CGRAM
+      const base = (code & 7) * 8;
+      return Array.from(this.cgram.subarray(base, base + 8));
+    }
+    return romGlyph(code);
+  }
+
+  // Convenience: write a JS string, mapping half-width katakana to JIS X 0201 codes.
+  print(str) {
+    for (const ch of str) {
+      const cp = ch.codePointAt(0);
+      if (cp >= 0xFF61 && cp <= 0xFF9F) this.data(cp - 0xFF61 + 0xA1);
+      else if (ch === "¥") this.data(0x5C);
+      else if (cp < 0x80) this.data(cp);
+      else this.data(0x3F);              // '?' for anything the ROM can't show
+    }
+  }
+}
+
+/* ---------------- Renderer ---------------- */
+const params = new URLSearchParams(location.search);
+const COLS = +params.get("cols") || 16, ROWS = +params.get("rows") || 2;
+const THEMES = {
+  green: { bg: "#8fb02c", on: "#1e2a0a", off: "rgba(30,42,10,0.08)" },
+  blue:  { bg: "#2a46d8", on: "#e8f0ff", off: "rgba(255,255,255,0.07)" },
+  amber: { bg: "#1a1206", on: "#ffb000", off: "rgba(255,176,0,0.06)" },
+};
+let theme = THEMES[params.get("theme")] || THEMES.green;
+
+const DOT = 4, GAP = 1, CHAR_GAP = 4, PAD = 10;
+const CW = 5 * (DOT + GAP) - GAP, CH = 8 * (DOT + GAP) - GAP;
+const canvas = document.getElementById("lcd"), ctx = canvas.getContext("2d");
+canvas.width  = PAD * 2 + COLS * CW + (COLS - 1) * CHAR_GAP;
+canvas.height = PAD * 2 + ROWS * CH + (ROWS - 1) * CHAR_GAP;
+
+const lcd = new HD44780(COLS, ROWS);
+
+function draw(t) {
+  ctx.fillStyle = theme.bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const blinkPhase = Math.floor(t / 400) % 2 === 0;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const addr = lcd.addrAt(r, c);
+    let rows = lcd.displayOn ? lcd.glyph(lcd.ddram[addr]).slice() : new Array(8).fill(0);
+    if (lcd.displayOn && !lcd.useCG && addr === lcd.ac) {
+      if (lcd.cursorOn) rows[7] = 0x1F;                       // underline cursor
+      if (lcd.blinkOn && blinkPhase) rows = rows.map(() => 0x1F); // blinking block
+    }
+    const x0 = PAD + c * (CW + CHAR_GAP), y0 = PAD + r * (CH + CHAR_GAP);
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 5; x++) {
+      ctx.fillStyle = (rows[y] >> (4 - x)) & 1 ? theme.on : theme.off;
+      ctx.fillRect(x0 + x * (DOT + GAP), y0 + y * (DOT + GAP), DOT, DOT);
+    }
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+/* ---------------- Host bridge ----------------
+   Native hosts call window.lcd.* through evaluateJavascript / evaluateJavaScript.
+   Iframe / VS Code / Electron hosts can postMessage objects such as:
+     {op:"cmd", value:0x01}  {op:"data", value:0x41}  {op:"nibble", rs:1, value:0x4}
+     {op:"print", text:"ｺﾝﾆﾁﾊ"}  {op:"batch", ops:[...]}  {op:"reset"}  {op:"theme", name:"blue"} */
+function apply(m) {
+  switch (m.op) {
+    case "cmd":    lcd.command(m.value); break;
+    case "data":   lcd.data(m.value); break;
+    case "nibble": lcd.write4(m.rs, m.value); break;
+    case "print":  lcd.print(m.text); break;
+    case "reset":  lcd.reset(); break;
+    case "theme":  theme = THEMES[m.name] || theme; break;
+    case "batch":  m.ops.forEach(apply); break;
+  }
+}
+window.addEventListener("message", e => {
+  const m = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
+  if (m && m.op) apply(m);
+});
+window.lcd = {
+  command: b => lcd.command(b), data: b => lcd.data(b), write4: (rs, n) => lcd.write4(rs, n),
+  print: s => lcd.print(s), reset: () => lcd.reset(), apply, model: lcd,
+};
+
+/* ---------------- WebSocket link ----------------
+   ?ws=ws://localhost:5080/ws connects to a host that streams the same JSON ops.
+   When the page is served by such a host, it connects to /ws on the same origin. */
+const wsUrl = params.get("ws") ||
+  (location.protocol.startsWith("http") ? `ws://${location.host}/ws` : null);
+function connect() {
+  const sock = new WebSocket(wsUrl);
+  sock.onopen = () => lcd.reset();               // host replays its state on connect
+  sock.onmessage = e => apply(JSON.parse(e.data));
+  sock.onclose = () => setTimeout(connect, 1000); // keep retrying if the host restarts
+}
+if (wsUrl) connect();
+
+/* ---------------- Demo (only when no host is attached) ---------------- */
+if (!wsUrl && !params.has("nodemo")) {
+  // Typical 4-bit init sequence, exactly as firmware would send it on D4-D7.
+  [0x3, 0x3, 0x3, 0x2].forEach(n => lcd.write4(0, n));
+  [0x28, 0x0C, 0x06, 0x01].forEach(b => { lcd.write4(0, b >> 4); lcd.write4(0, b & 0xF); });
+  // Custom heart in CGRAM slot 0.
+  lcd.command(0x40);
+  [0x00, 0x0A, 0x1F, 0x1F, 0x0E, 0x04, 0x00, 0x00].forEach(b => lcd.data(b));
+  lcd.command(0x80); lcd.print("HD44780 "); lcd.data(0x00); lcd.print(" ¥500");
+  lcd.command(0xC0); lcd.print("ｺﾝﾆﾁﾊ ｾｶｲ!");
+  lcd.command(0x0F); // display on, cursor + blink
+}
+</script>
+</body>
+</html>

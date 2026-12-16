@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "BenEater": {
+      "commandName": "Project",
+      "commandLineArgs": "--webview"
+    }
+  }
+}
