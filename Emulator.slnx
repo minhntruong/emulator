@@ -15,6 +15,9 @@
   <Folder Name="/Cpu/Arlet/">
     <Project Path="Cpu/Arlet/Arlet6502/Arlet6502.csproj" />
   </Folder>
+  <Folder Name="/Cpu/Claude/">
+    <Project Path="Cpu/Claude/Claude6502/Claude6502.csproj" Id="d3e63477-ee19-4ca1-af52-09f85c7a9a55" />
+  </Folder>
   <Folder Name="/Cpu/GateByGate/">
     <Project Path="Cpu/GateByGate/Cpu6502.Tests/Cpu6502.Tests.csproj" />
     <Project Path="Cpu/GateByGate/Cpu6502_10/Cpu6502_10.csproj" />

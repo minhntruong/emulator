@@ -77,7 +77,8 @@ public enum State : byte
 ///  - The reset is asynchronous (posedge reset) for the state, and synchronous for the rest.
 ///  - The 'x' (don't care) values are 0.
 ///
-/// Where it differs from cpu.v: an NMI that arrives late in a BRK sequence is not lost, B is
+/// Where it differs from cpu.v: interrupts are polled at the start of an instruction's last cycle, and
+/// not at all during a BRK or interrupt sequence; an NMI that arrives late in a BRK sequence is not lost, B is
 /// pushed as 1 by BRK and 0 by an interrupt whatever the lines do, an IRQ sees the change of I
 /// by CLI and SEI one instruction late, the byte after a BRK cannot BCD adjust S, and an ADC
 /// right after SED, CLD or PLP uses the new D.
@@ -109,6 +110,8 @@ public sealed class Cpu
         public byte A, S, X, Y;           // AXYS[0..3]
         public bool C, Z, I, D, V, N;     // the flags
         public bool NmiEdge, Nmi1;        // captured NMI edge, delayed NMI signal
+        public bool IrqPoll1, IrqPoll2;   // IRQ as it was one and two cycles ago
+        public bool NmiPoll1, NmiPoll2;   // a waiting NMI, as it was one and two cycles ago
         public State State;
 
         // control signals, loaded at the DECODE state and used later
@@ -340,7 +343,11 @@ public sealed class Cpu
 
         byte dimux = rdy ? di : c.DIHold;                       // DIMUX = ~RDY ? DIHOLD : DI
 
-        bool interrupt = (!c.I && irq) || c.NmiEdge;            // (~I & IRQ) | NMI_edge
+        // An instruction takes an interrupt that was there at the start of its last cycle. The decision
+        // falls two cycles later, when the next opcode is decoded: hence the IRQ and NMI of then.
+        // A BRK, interrupt or reset sequence takes none, so the handler always runs its first instruction.
+        bool nmiWaiting = c.NmiEdge || (nmi && !c.Nmi1);
+        bool interrupt = st == State.DECODE && !c.Brk && !c.Res && ((!c.I && c.IrqPoll2) || c.NmiPoll2);
 
         // IR register/mux: a pending interrupt makes the opcode a BRK
         byte ir = interrupt ? (byte)0 : (c.IRHoldValid ? c.IRHold : dimux);
@@ -387,7 +394,7 @@ public sealed class Cpu
                 pcTemp = (ushort)((add << 8) | pcl);
                 break;
             case State.BRK2:
-                pcTemp = c.Res ? (ushort)0xfffc : c.NmiEdge ? (ushort)0xfffa : (ushort)0xfffe;
+                pcTemp = c.Res ? (ushort)0xfffc : nmiWaiting ? (ushort)0xfffa : (ushort)0xfffe;
                 break;
             default:
                 pcTemp = c.PC;
@@ -881,7 +888,7 @@ public sealed class Cpu
         // in reset
         if (reset)
             n.Res = true;
-        else if (st == State.DECODE)
+        else if (st == State.DECODE && rdy)
             n.Res = false;
 
         // The control signals: loaded at DECODE, used by the later states
@@ -953,10 +960,21 @@ public sealed class Cpu
         // NMI edge detector. The edge is used up in BRK2, where the vector is chosen: one that comes
         // later is kept for after this sequence. (cpu.v clears it in BRK3, and loses that one.)
         n.Nmi1 = nmi;
-        if (st == State.BRK2 && rdy)
-            n.NmiEdge = false;
-        if (nmi && !c.Nmi1)
-            n.NmiEdge = true;
+        n.NmiEdge = nmiWaiting;
+
+        // The interrupt poll: a short history of the lines, for the decision at DECODE. On an NMOS 6502 a taken branch that stays on its page does not poll in its
+        // last cycle, so there the older poll is kept.
+        if (rdy)
+        {
+            bool keepPoll = NmosBehavior && st == State.BRA1 && n.State == State.DECODE;
+            n.IrqPoll1 = irq;
+            n.NmiPoll1 = nmiWaiting;
+            n.IrqPoll2 = keepPoll ? c.IrqPoll2 : c.IrqPoll1;
+            n.NmiPoll2 = keepPoll ? c.NmiPoll2 : c.NmiPoll1;
+
+            if (st == State.BRK2)
+                n.NmiEdge = n.NmiPoll1 = n.NmiPoll2 = false;
+        }
 
         // The ALU has its own clock edge, with the inputs worked out above.
         _alu.Tick(aluOp, aluShiftRight, ai, bi, ci, aluBcd, rdy);
