@@ -12,6 +12,10 @@ input is wired to `$EA`, so the reset vector is `$EAEA`. Use Space/S to step, G 
 run or pause, and Q/Esc to quit. Mouse buttons are supported on Windows; use the
 keyboard shortcuts on other platforms.
 
+The processor defaults to the cycle-stepped `Wdc65C02` from the Claude6502 project;
+pass `-- --65c02` to select it explicitly or `-- --arlet` to use the Arlet core instead.
+The status line shows which one is running.
+
 ec3f r ea
 ec3f r ea
 ffff r ea

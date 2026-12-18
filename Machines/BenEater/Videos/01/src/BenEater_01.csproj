@@ -12,11 +12,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\..\..\BenEater\ConsoleInput.cs" Link="ConsoleInput.cs" />   <!-- keyboard and mouse, shared with the full computer -->
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\..\..\..\..\Cpu\Arlet\Arlet6502\Arlet6502.csproj" />
+    <ProjectReference Include="..\..\..\..\..\Cpu\Claude\Claude6502\Claude6502.csproj" />
   </ItemGroup>
 
 </Project>

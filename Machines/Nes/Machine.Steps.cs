@@ -39,7 +39,8 @@ public sealed partial class Machine
         _hasSteppedOnce = true;
     }
 
-    private const int MaxCyclesPerInstructionStep = 16;
+    // The longest instruction is 8 cycles, and an STA $4014 also runs the DMA it starts
+    private const int MaxCyclesPerInstructionStep = 16 + OamDma.MaxCycles;
 
     private void ExecuteSingleInstructionStep()
     {
@@ -57,9 +58,9 @@ public sealed partial class Machine
 
     private bool IsAtInstructionBoundary()
     {
-        // True when the CPU has completed the previous instruction and is about to fetch
-        // the next opcode (for example: Cpu.State == CpuState.FetchOpcode).
-        return Cpu.IsAtInstructionBoundary;
+        // True when the CPU has completed the previous instruction and its next cycle
+        // fetches an opcode. During a DMA the CPU waits at that point, so the step goes on.
+        return Cpu.AtInstructionBoundary && !OamDma.Active;
     }
 
     private const int DotsPerScanline = 341;

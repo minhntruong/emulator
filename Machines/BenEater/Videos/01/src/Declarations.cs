@@ -7,5 +7,4 @@ public enum StepMode
     None,
     Instruction,
     CpuCycle,
-    MasterTick
 }

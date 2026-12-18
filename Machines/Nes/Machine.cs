@@ -1,32 +1,36 @@
-﻿using Arlet.Cpu6502;
-using System;
+﻿using Claude6502;
 
 namespace Nes;
 
 public sealed partial class Machine
 {
     public Clock Clock { get; } = new();
-    public Bus Bus { get; } = new();
-    // The NES's 2A03: an NMOS 6502 without decimal mode
-    public Cpu Cpu { get; } = new() { NmosBehavior = true, DecimalEnabled = false };
+    public Bus Bus { get; }
+    public Ricoh2A03 Cpu { get; }
     public Ppu Ppu { get; } = new();
     public Apu Apu { get; } = new();
+    public OamDma OamDma { get; } = new();
 
     public bool NmiLine { get; set; }
     public bool IrqLine { get; set; }
     public bool ReadyLine { get; set; } = true;
     public bool ResetLine { get; set; }
 
-    private byte _dataIn;   // byte the CPU sees on its next tick (the core expects synchronous memory)
     private long _masterTicks;
+    private long _cpuCycles;   // every CPU cycle, DMA included: odd and even are put and get cycles
     private bool _hasSteppedOnce;
 
-    /// <summary>Pulses RESET for one CPU cycle. The CPU then loads PC from $FFFC/$FFFD over its next 6 cycles.</summary>
+    public Machine()
+    {
+        Bus = new Bus(Ppu, OamDma);
+        Cpu = new Ricoh2A03(Bus);
+    }
+
+    /// <summary>Starts the CPU's reset: its next 7 cycles load PC from $FFFC/$FFFD.</summary>
     public void Reset()
     {
-        ResetLine = true;
-        ExecuteCpuCycleCore();
-        ResetLine = false;
+        OamDma.Reset();
+        Cpu.Reset();
     }
 
     public void Tick(double elapsedSeconds)
@@ -58,24 +62,21 @@ public sealed partial class Machine
 
     private void ClockCpuCycle()
     {
-        bool nmi = NmiLine || Ppu.NmiAsserted;
-        bool irq = IrqLine || Apu.IrqPending;
+        // RESET held: the reset sequence starts again every cycle
+        if (ResetLine)
+            Cpu.Reset();
 
-        Cpu.Tick(_dataIn, irq, nmi, ReadyLine, ResetLine);
+        Cpu.NmiLine = NmiLine || Ppu.NmiAsserted;   // the CPU remembers the edge
+        Cpu.IrqLine = IrqLine || Apu.IrqPending;
+        // DMA holds RDY low. Held, the CPU repeats its reads, but writes still complete.
+        Cpu.Ready = ReadyLine && !OamDma.Active;
 
-        // While stalled the core holds its state, so there is no bus access and _dataIn is kept.
-        if (ReadyLine)
-        {
-            if (Cpu.WE)
-            {
-                Bus.Write(Cpu.AB, Cpu.DO);
-                _dataIn = Cpu.DO;
-            }
-            else
-            {
-                _dataIn = Bus.Read(Cpu.AB);
-            }
-        }
+        // Which of get and put comes first after power-on is not known; here even cycles are get cycles.
+        bool getCycle = (_cpuCycles++ & 1) == 0;
+
+        // In a DMA transfer cycle the bus is the DMA's, and the halted CPU is not clocked
+        if (!OamDma.Active || !OamDma.Clock(Cpu.IsWriteCycle, getCycle, Bus))
+            Cpu.Tick();                            // reads or writes through Bus
 
         Apu.TickCpuCycle();
     }

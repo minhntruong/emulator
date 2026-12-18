@@ -134,8 +134,8 @@ internal class Program
             $"PPU: SL={ppu.Scanline} Dot={ppu.Dot} NMI={ppu.NmiAsserted}");
 
         Console.WriteLine(
-            $"CPU State={cpu.State} PC=${cpu.PC:X4} A=${cpu.A:X2} X=${cpu.X:X2} Y=${cpu.Y:X2} S=${cpu.S:X2} | " +
-            $"Bus: AB=${cpu.AB:X4} DO=${cpu.DO:X2} WE={(cpu.WE ? 1 : 0)} | " +
+            $"CPU Op=${cpu.Opcode:X2} at ${cpu.InstructionAddress:X4}{(cpu.AtInstructionBoundary ? " (done)" : "")} PC=${cpu.PC:X4} A=${cpu.A:X2} X=${cpu.X:X2} Y=${cpu.Y:X2} S=${cpu.S:X2} | " +
+            $"Next bus cycle: {(cpu.IsWriteCycle ? $"write ${cpu.DataBus:X2} to" : "read")} ${cpu.AddressBus:X4} | " +
             $"Flags: {(cpu.N ? 'N' : '-')}{(cpu.V ? 'V' : '-')}-{(cpu.D ? 'D' : '-')}{(cpu.I ? 'I' : '-')}{(cpu.Z ? 'Z' : '-')}{(cpu.C ? 'C' : '-')}");
     }
 }

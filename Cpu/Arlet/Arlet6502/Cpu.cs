@@ -36,8 +36,8 @@ public enum State : byte
     PULL0 = 30, // PLP/PLA - save next op in IRHOLD, send S to ALU (+1)
     PULL1 = 31, // PLP/PLA - fetch data from stack, write S
     PULL2 = 32, // PLP/PLA - prefetch op, but don't increment PC
-    PUSH0 = 33, // PHP/PHA - send A to ALU (+0)
-    PUSH1 = 34, // PHP/PHA - write A/P, send S to ALU (-1)
+    PUSH0 = 33, // PHP/PHA - write A/P
+    PUSH1 = 34, // PHP/PHA - fetch next op, send S to ALU (-1)
     READ = 35,  // Read memory for read/modify/write (INC, DEC, shift)
     REG = 36,   // Read register for reg-reg transfers
     RTI0 = 37,  // RTI     - send S to ALU (+1)
@@ -80,8 +80,9 @@ public enum State : byte
 /// Where it differs from cpu.v: interrupts are polled at the start of an instruction's last cycle, and
 /// not at all during a BRK or interrupt sequence; an NMI that arrives late in a BRK sequence is not lost, B is
 /// pushed as 1 by BRK and 0 by an interrupt whatever the lines do, an IRQ sees the change of I
-/// by CLI and SEI one instruction late, the byte after a BRK cannot BCD adjust S, and an ADC
-/// right after SED, CLD or PLP uses the new D.
+/// by CLI and SEI one instruction late, the byte after a BRK cannot BCD adjust S, an ADC
+/// right after SED, CLD or PLP uses the new D, and PHA and PHP write in their third cycle instead of
+/// during the next opcode fetch.
 /// NmosBehavior and DecimalEnabled select the kind of 6502.
 /// The reset follows the W65C02S. It is 7 cycles, 2 dummy
 /// reads at PC (states RST0, RST1), 3 stack cycles that read instead of write (S still
@@ -452,11 +453,14 @@ public sealed class Cpu
                 break;
 
             case State.JSR0:
-            case State.PUSH1:
             case State.RTS0:
             case State.RTI0:
             case State.BRK0:
                 ab = (ushort)((StackPage << 8) | regfile);
+                break;
+
+            case State.PUSH0:                                   // regfile is A, the data
+                ab = (ushort)((StackPage << 8) | c.S);
                 break;
 
             case State.BRK1:
@@ -486,6 +490,7 @@ public sealed class Cpu
             case State.REG:
             case State.READ:
             case State.WRITE:
+            case State.PUSH1:                                   // ABH/ABL still hold the next opcode's address
                 ab = (ushort)((c.ABH << 8) | c.ABL);
                 break;
 
@@ -512,8 +517,8 @@ public sealed class Cpu
             case State.BRK1:
                 dout = pcl;
                 break;
-            case State.PUSH1:
-                dout = c.Php ? p : add;
+            case State.PUSH0:
+                dout = c.Php ? p : regfile;
                 break;
             case State.BRK2:
                 dout = c.Interrupted ? (byte)(p & 0b1110_1111) : p;   // B is clear for an interrupt
@@ -534,7 +539,7 @@ public sealed class Cpu
                 break;
             case State.JSR0:
             case State.JSR1:
-            case State.PUSH1:
+            case State.PUSH0:
             case State.WRITE:
                 we = true;
                 break;
@@ -635,7 +640,6 @@ public sealed class Cpu
             case State.BRK0:
             case State.PULL0:
             case State.INDY1:
-            case State.PUSH0:
             case State.PUSH1:
                 ai = regfile;
                 break;
@@ -672,7 +676,6 @@ public sealed class Cpu
             case State.BRK0:
             case State.BRK1:
             case State.BRK2:
-            case State.PUSH0:
             case State.PUSH1:
             case State.PULL0:
             case State.RTS0:
@@ -862,12 +865,12 @@ public sealed class Cpu
 
         // ---- instruction decoder
 
-        // IRHOLD: the previous DI value is kept in PULL0 and PUSH0 (the opcode was prefetched)
+        // IRHOLD: the previous DI value is kept in PULL0 (the opcode was prefetched)
         if (reset)
             n.IRHoldValid = false;
         else if (rdy)
         {
-            if (st == State.PULL0 || st == State.PUSH0)
+            if (st == State.PULL0)
             {
                 n.IRHold = dimux;
                 n.IRHoldValid = true;
