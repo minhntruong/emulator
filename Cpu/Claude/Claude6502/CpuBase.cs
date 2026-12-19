@@ -3,17 +3,13 @@ using static Claude6502.Operation;
 
 namespace Claude6502;
 
-/// <summary>
-/// Everything the members of the 6502 family have in common: registers, the cycle
-/// sequencer, the documented instructions, interrupts, reset and RDY. Derived classes
-/// supply the opcode table and override the points where the chips differ.
-/// <para>
-/// <see cref="Tick"/> runs one clock cycle, which is one bus access. It performs the access
-/// prepared by the previous cycle, then works out the next one. All state between cycles is
-/// in fields, so execution can stop after any cycle, and <see cref="AddressBus"/> and
-/// <see cref="IsWriteCycle"/> describe the coming cycle before it happens.
-/// </para>
-/// </summary>
+// Everything the members of the 6502 family have in common: registers, the cycle
+// sequencer, the documented instructions, interrupts, reset and RDY. Derived classes
+// supply the opcode table and override the points where the chips differ.
+// - Tick runs one clock cycle, which is one bus access. It performs the access
+//   prepared by the previous cycle, then works out the next one. All state between cycles is
+//   in fields, so execution can stop after any cycle,
+// - AddressBus and IsWriteCycle describe the coming cycle before it happens.
 public abstract class CpuBase
 {
     public const ushort NmiVector = 0xFFFA;
@@ -98,10 +94,10 @@ public abstract class CpuBase
 
     // ---- Pins ---------------------------------------------------------------
 
-    /// <summary>The IRQ input, true = asserted (the pin is low). Level triggered.</summary>
+    // The IRQ input, true = asserted (the pin is low). Level triggered.
     public bool IrqLine { get; set; }
 
-    /// <summary>The NMI input, true = asserted (the pin is low). Triggers when it becomes asserted.</summary>
+    // The NMI input, true = asserted (the pin is low). Triggers when it becomes asserted.
     public bool NmiLine
     {
         get => _nmiLine;
@@ -112,50 +108,44 @@ public abstract class CpuBase
         }
     }
 
-    /// <summary>
-    /// The RDY input. While it is false the processor repeats its current read cycle. NMOS
-    /// chips still complete write cycles; see <see cref="ReadyStopsWrites"/>.
-    /// </summary>
+    // The RDY input. While it is false the processor repeats its current read cycle. NMOS
+    // chips still complete write cycles; see ReadyStopsWrites.
     public bool Ready { get; set; } = true;
 
-    /// <summary>The address the coming cycle will access.</summary>
+    // The address the coming cycle will access.
     public ushort AddressBus => _stage == Stage.Fetch ? PC : _nextAddress;
 
-    /// <summary>True if the coming cycle writes.</summary>
+    // True if the coming cycle writes.
     public bool IsWriteCycle { get; private set; }
 
-    /// <summary>The byte last read, or the byte about to be written if <see cref="IsWriteCycle"/>.</summary>
+    // The byte last read, or the byte about to be written if IsWriteCycle.
     public byte DataBus { get; private set; }
 
     // ---- Execution state ----------------------------------------------------
 
-    /// <summary>Clock cycles since the processor was created.</summary>
+    // Clock cycles since the processor was created.
     public long Cycles { get; private set; }
 
-    /// <summary>
-    /// True between instructions: the last one is complete, and the coming cycle fetches an
-    /// opcode (the chip's SYNC output).
-    /// </summary>
+    // True between instructions: the last one is complete, and the coming cycle fetches an
+    // opcode (the chip's SYNC output).
     public bool AtInstructionBoundary => _stage == Stage.Fetch;
 
-    /// <summary>The address of the current (or last) instruction's opcode.</summary>
+    // The address of the current (or last) instruction's opcode.
     public ushort InstructionAddress { get; private set; }
 
-    /// <summary>The opcode of the current (or last) instruction.</summary>
+    // The opcode of the current (or last) instruction.
     public byte Opcode { get; private set; }
 
-    /// <summary>The processor stopped (JAM or STP) and needs a <see cref="Reset"/>.</summary>
+    // The processor stopped (JAM or STP) and needs a Reset.
     public bool Halted => _stage == Stage.Halted;
 
-    /// <summary>The processor sits in WAI, waiting for an interrupt (65C02 only).</summary>
+    // The processor sits in WAI, waiting for an interrupt (65C02 only).
     public bool Waiting { get; private set; }
 
     // ---- Running ------------------------------------------------------------
 
-    /// <summary>
-    /// Begins the 7-cycle reset sequence, abandoning whatever was in progress. The
-    /// following calls to <see cref="Tick"/>, or one <see cref="Step"/>, carry it out.
-    /// </summary>
+    // Begins the 7-cycle reset sequence, abandoning whatever was in progress. The
+    // following calls to Tick, or one Step, carry it out.
     public void Reset()
     {
         _nmiPending = _interruptDue = _advancePC = Waiting = false;
@@ -163,7 +153,7 @@ public abstract class CpuBase
         PrepareRead(PC);
     }
 
-    /// <summary>Runs one clock cycle.</summary>
+    // Runs one clock cycle.
     public void Tick()
     {
         Cycles++;
@@ -193,12 +183,10 @@ public abstract class CpuBase
         }
     }
 
-    /// <summary>
-    /// Runs to the next instruction boundary: one instruction, one interrupt sequence, a
-    /// reset, or the rest of an instruction that was begun with <see cref="Tick"/>. It returns
-    /// early when the processor is held by RDY, waiting or halted, so it never hangs.
-    /// </summary>
-    /// <returns>The number of cycles used.</returns>
+    // Runs to the next instruction boundary: one instruction, one interrupt sequence, a
+    // reset, or the rest of an instruction that was begun with Tick. It returns
+    // early when the processor is held by RDY, waiting or halted, so it never hangs.
+    // Returns the number of cycles used.
     public int Step()
     {
         int cycles = 0;
@@ -213,61 +201,55 @@ public abstract class CpuBase
 
     // ---- Where the chips differ ----------------------------------------------
 
-    /// <summary>False if D is only a flag and arithmetic is always binary.</summary>
+    // False if D is only a flag and arithmetic is always binary.
     protected virtual bool HasDecimalMode => true;
 
-    /// <summary>True if ADC and SBC need one more cycle in decimal mode.</summary>
+    // True if ADC and SBC need one more cycle in decimal mode.
     protected virtual bool DecimalTakesExtraCycle => false;
 
-    /// <summary>True if interrupts, BRK and reset clear D.</summary>
+    // True if interrupts, BRK and reset clear D.
     protected virtual bool InterruptsClearDecimal => false;
 
-    /// <summary>True if an NMI that arrives during BRK steals its vector, so that the BRK is lost.</summary>
+    // True if an NMI that arrives during BRK steals its vector, so that the BRK is lost.
     protected virtual bool NmiCanHijackBrk => true;
 
-    /// <summary>True if RDY also stops write cycles.</summary>
+    // True if RDY also stops write cycles.
     protected virtual bool ReadyStopsWrites => false;
 
-    /// <summary>
-    /// True if the third cycle of a taken branch samples the interrupt lines. If not, a branch within
-    /// its page delays an interrupt that arrives during its second cycle by one instruction.
-    /// </summary>
+    // True if the third cycle of a taken branch samples the interrupt lines. If not, a branch within
+    // its page delays an interrupt that arrives during its second cycle by one instruction.
     protected virtual bool BranchPollsInThirdCycle => false;
 
-    /// <summary>True if read-modify-write writes the old value back before the new one; false if it reads twice.</summary>
+    // True if read-modify-write writes the old value back before the new one; false if it reads twice.
     protected virtual bool ModifyWritesTwice => true;
 
-    /// <summary>
-    /// The address read by the cycle that corrects an indexed address. <paramref name="unfixed"/> is the
-    /// address with the index added to its low byte only.
-    /// </summary>
+    // The address read by the cycle that corrects an indexed address. unfixed is the
+    // address with the index added to its low byte only.
     protected virtual ushort FixupAddress(ushort unfixed) => unfixed;
 
-    /// <summary>The address read by the extra cycle of decimal arithmetic.</summary>
+    // The address read by the extra cycle of decimal arithmetic.
     protected virtual ushort DecimalCycleAddress(ushort effectiveAddress) => effectiveAddress;
 
-    /// <summary>Whether an indexed instruction spends a cycle on correcting the address's high byte.</summary>
+    // Whether an indexed instruction spends a cycle on correcting the address's high byte.
     protected virtual bool NeedsFixupCycle(Instruction instruction, bool pageCrossed) =>
         pageCrossed || instruction.Access != MemoryAccess.Read;
 
-    /// <summary>ADC with D set. Must set A, C, Z, V and N.</summary>
+    // ADC with D set. Must set A, C, Z, V and N.
     protected abstract void AddDecimal(byte value);
 
-    /// <summary>SBC with D set. Must set A, C, Z, V and N.</summary>
+    // SBC with D set. Must set A, C, Z, V and N.
     protected abstract void SubtractDecimal(byte value);
 
-    /// <summary>
-    /// Runs the <see cref="Special"/> sequences that are not common to the family. It is called
-    /// after each cycle; <paramref name="step"/> is the number of cycles completed, with 1 for the
-    /// opcode fetch. It must prepare the next cycle or finish the instruction.
-    /// </summary>
+    // Runs the Special sequences that are not common to the family. It is called
+    // after each cycle; step is the number of cycles completed, with 1 for the
+    // opcode fetch. It must prepare the next cycle or finish the instruction.
     protected abstract void StepSpecial(Operation operation, int step);
 
     // ---- Building blocks for sequences ----------------------------------------
 
-    /// <summary>Makes the coming cycle a read.</summary>
-    /// <param name="address">The address to read.</param>
-    /// <param name="last">This is the instruction's last cycle, which is when interrupts are sampled.</param>
+    // Makes the coming cycle a read.
+    // - address, The address to read.
+    // - last, This is the instruction's last cycle, which is when interrupts are sampled.
     protected void PrepareRead(ushort address, bool last = false)
     {
         _nextAddress = address;
@@ -275,14 +257,14 @@ public abstract class CpuBase
         _pollNext = last;
     }
 
-    /// <summary>Makes the coming cycle read the next instruction byte and increment PC.</summary>
+    // Makes the coming cycle read the next instruction byte and increment PC.
     protected void PrepareFetch(bool last = false)
     {
         PrepareRead(PC, last);
         _advancePC = true;
     }
 
-    /// <summary>Makes the coming cycle a write.</summary>
+    // Makes the coming cycle a write.
     protected void PrepareWrite(ushort address, byte value, bool last = false)
     {
         _nextAddress = address;
@@ -295,10 +277,10 @@ public abstract class CpuBase
 
     protected void PreparePull(bool last = false) => PrepareRead((ushort)(0x0100 | ++S), last);
 
-    /// <summary>A read of the stack that does not move S.</summary>
+    // A read of the stack that does not move S.
     protected void PrepareStackDummy() => PrepareRead((ushort)(0x0100 | S));
 
-    /// <summary>Ends the instruction: the coming cycle fetches an opcode.</summary>
+    // Ends the instruction: the coming cycle fetches an opcode.
     protected void Finish()
     {
         Enter(Stage.Fetch);
@@ -306,16 +288,16 @@ public abstract class CpuBase
         _pollNext = false;
     }
 
-    /// <summary>Ends the instruction and continues at <paramref name="address"/>.</summary>
+    // Ends the instruction and continues at the given address.
     protected void FinishAt(ushort address)
     {
         PC = address;
         Finish();
     }
 
-    /// <summary>Call after the cycle that read a branch's offset. Ends the branch or begins the jump.</summary>
-    /// <param name="taken">Whether to branch.</param>
-    /// <param name="rereadsPC">If a page is crossed, the extra cycle reads PC again, not the uncorrected target.</param>
+    // Call after the cycle that read a branch's offset. Ends the branch or begins the jump.
+    // - taken, Whether to branch.
+    // - rereadsPC, If a page is crossed, the extra cycle reads PC again, not the uncorrected target.
     protected void BeginBranch(bool taken, bool rereadsPC = false)
     {
         if (!taken)
@@ -329,14 +311,14 @@ public abstract class CpuBase
         PrepareRead(PC, last: BranchPollsInThirdCycle);
     }
 
-    /// <summary>Stops the processor. It reads <paramref name="address"/> until it is reset.</summary>
+    // Stops the processor. It reads the given address until it is reset.
     protected void Halt(ushort address)
     {
         Enter(Stage.Halted);
         PrepareRead(address);
     }
 
-    /// <summary>Waits one more cycle, or finishes if an interrupt line is active, whatever I says.</summary>
+    // Waits one more cycle, or finishes if an interrupt line is active, whatever I says.
     protected void WaitForInterrupt()
     {
         Waiting = !(_nmiPending || IrqLine);
@@ -349,7 +331,7 @@ public abstract class CpuBase
         Finish();
     }
 
-    /// <summary>One step of a push instruction.</summary>
+    // One step of a push instruction.
     protected void StepPush(byte value)
     {
         switch (_step)
@@ -360,7 +342,7 @@ public abstract class CpuBase
         }
     }
 
-    /// <summary>One step of a pull instruction. True when the value has arrived in <see cref="DataBus"/>.</summary>
+    // One step of a pull instruction. True when the value has arrived in DataBus.
     protected bool StepPull()
     {
         switch (_step)
@@ -372,13 +354,13 @@ public abstract class CpuBase
         }
     }
 
-    /// <summary>Scratch byte for sequences, typically the low byte of an address.</summary>
+    // Scratch byte for sequences, typically the low byte of an address.
     protected byte Latch { get; set; }
 
-    /// <summary>The address made of the byte just read (high) and <see cref="Latch"/> (low).</summary>
+    // The address made of the byte just read (high) and Latch (low).
     protected ushort LatchedAddress => (ushort)(DataBus << 8 | Latch);
 
-    /// <summary>High byte of the last indexed instruction's address before indexing.</summary>
+    // High byte of the last indexed instruction's address before indexing.
     protected byte BaseHigh { get; private set; }
 
     // ---- The sequencer --------------------------------------------------------
@@ -643,10 +625,8 @@ public abstract class CpuBase
         }
     }
 
-    /// <summary>
-    /// BRK, IRQ and NMI share this sequence. It never samples the interrupt lines, so the
-    /// handler's first instruction always runs before another interrupt is taken.
-    /// </summary>
+    // BRK, IRQ and NMI share this sequence. It never samples the interrupt lines, so the
+    // handler's first instruction always runs before another interrupt is taken.
     private void StepInterrupt(bool hardware)
     {
         switch (_step)
@@ -736,7 +716,7 @@ public abstract class CpuBase
         }
     }
 
-    /// <summary>Carries out an instruction that read <paramref name="value"/>.</summary>
+    // Carries out an instruction that read "value"
     protected virtual void ExecuteRead(Operation operation, byte value)
     {
         switch (operation)
@@ -762,7 +742,7 @@ public abstract class CpuBase
         }
     }
 
-    /// <summary>The new value for a read-modify-write instruction.</summary>
+    // The new value for a read-modify-write instruction.
     protected virtual byte Modify(Operation operation, byte value) => operation switch
     {
         ASL => SetNZ(ShiftLeft(value, carryIn: false)),
@@ -774,7 +754,7 @@ public abstract class CpuBase
         _ => throw Unhandled(operation),
     };
 
-    /// <summary>The value a store instruction writes. It may still change the address.</summary>
+    // The value a store instruction writes. It may still change the address.
     protected virtual byte ValueToStore(Operation operation, ref ushort address) => operation switch
     {
         STA => A,
@@ -828,7 +808,7 @@ public abstract class CpuBase
 
     // ---- The opcode table ---------------------------------------------------------
 
-    /// <summary>A new table with the 151 documented opcodes. The caller must fill in the others.</summary>
+    // A new table with the 151 documented opcodes. The caller must fill in the others.
     protected static Instruction[] CreateDocumentedInstructions()
     {
         var t = new Instruction[256];

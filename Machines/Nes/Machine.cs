@@ -10,6 +10,7 @@ public sealed partial class Machine
     public Ppu Ppu { get; } = new();
     public Apu Apu { get; } = new();
     public OamDma OamDma { get; } = new();
+    public DmcDma DmcDma { get; }
 
     public bool NmiLine { get; set; }
     public bool IrqLine { get; set; }
@@ -22,7 +23,8 @@ public sealed partial class Machine
 
     public Machine()
     {
-        Bus = new Bus(Ppu, OamDma);
+        DmcDma = new DmcDma(Apu);
+        Bus = new Bus(Ppu, Apu, OamDma);
         Cpu = new Ricoh2A03(Bus);
     }
 
@@ -30,6 +32,8 @@ public sealed partial class Machine
     public void Reset()
     {
         OamDma.Reset();
+        DmcDma.Reset();
+        Apu.Reset();
         Cpu.Reset();
     }
 
@@ -68,15 +72,22 @@ public sealed partial class Machine
 
         Cpu.NmiLine = NmiLine || Ppu.NmiAsserted;   // the CPU remembers the edge
         Cpu.IrqLine = IrqLine || Apu.IrqPending;
-        // DMA holds RDY low. Held, the CPU repeats its reads, but writes still complete.
-        Cpu.Ready = ReadyLine && !OamDma.Active;
 
-        // Which of get and put comes first after power-on is not known; here even cycles are get cycles.
+        // Which of "get" and "put" comes first after power-on is not known in real hardware
+        // here we just consider cycles on even counts are "get" cycles.
         bool getCycle = (_cpuCycles++ & 1) == 0;
 
-        // In a DMA transfer cycle the bus is the DMA's, and the halted CPU is not clocked
-        if (!OamDma.Active || !OamDma.Clock(Cpu.IsWriteCycle, getCycle, Bus))
-            Cpu.Tick();                            // reads or writes through Bus
+        // The DMC DMA goes first: its get takes priority over an OAM DMA get, which then waits.
+        bool oamActive = OamDma.Active;
+        bool dmcUsedBus = DmcDma.Tick(Cpu.IsWriteCycle, getCycle, Bus);
+        bool oamUsedBus = oamActive && !dmcUsedBus && OamDma.Tick(Cpu.IsWriteCycle, getCycle, Bus);
+
+        // DMA holds RDY low. Held, the CPU repeats its reads, but writes still complete.
+        Cpu.Ready = ReadyLine && !oamActive && !DmcDma.HoldsCpu;
+
+        // Tick the CPU unless a DMA used the bus this cycle
+        if (!dmcUsedBus && !oamUsedBus)
+            Cpu.Tick();
 
         Apu.TickCpuCycle();
     }
