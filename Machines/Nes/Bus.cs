@@ -23,6 +23,7 @@ public sealed class Bus(Ppu ppu, Apu apu, OamDma oamDma) : IBus
     {
         if (address is >= 0x2000 and < 0x4000)
         {
+            // PPU
             switch (address & 7)
             {
                 case 3: ppu.OamAddress = value; return;
@@ -31,11 +32,13 @@ public sealed class Bus(Ppu ppu, Apu apu, OamDma oamDma) : IBus
         }
         else if (address == 0x4014)
         {
+            // OAM DMA Control Register
             oamDma.Start(value);
             return;
         }
         else if (address is 0x4010 or 0x4012 or 0x4013 or 0x4015)
         {
+            // DMC DMA
             // DMC rate and loop, sample address, sample length, and enable
             apu.WriteRegister(address, value);
             return;

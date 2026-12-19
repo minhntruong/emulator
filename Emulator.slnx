@@ -43,6 +43,9 @@
   <Folder Name="/Machines/Nes/">
     <Project Path="Machines/Nes/Nes.csproj" Id="3557b220-bbb8-4254-9a25-657efed2eb73" />
   </Folder>
+  <Folder Name="/Machines/Nes-Ref/">
+    <Project Path="Machines/Nes-Ref/NesRef.csproj" />
+  </Folder>
   <Folder Name="/Machines/Pet/">
     <Project Path="Machines/Pet/PetEmulator.Tests/PetEmulator.Tests.csproj" />
     <Project Path="Machines/Pet/PetEmulator/PetEmulator.csproj" />
