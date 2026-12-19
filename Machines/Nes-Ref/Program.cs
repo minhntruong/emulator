@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text;
 using NesRef.Host;
 
@@ -20,9 +21,41 @@ public static class Program
         if (args.Length >= 2 && args[0] == "--bench")
             return Bench(args[1], args.Length > 2 ? int.Parse(args[2]) : 600);
 
-        using var game = new NesGame(args.FirstOrDefault());
+        var argRom = args.FirstOrDefault();
+        if (argRom == null)
+        {
+            Console.WriteLine("ROM not provided");
+            return 0;
+        }
+
+        var romPath = SearchForRom(argRom);
+
+        using var game = new NesGame(romPath);
         game.Run();
+
+        Environment.Exit(0);
+
         return 0;
+    }
+
+    private static string[] RomFolders =
+    [
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "ROMs")
+    ];
+
+    private static string SearchForRom(string romPath)
+    {
+        if (File.Exists(romPath))
+            return Path.GetFullPath(romPath);
+
+        foreach (var folder in RomFolders)
+        {
+            var candidate = Path.Combine(folder, romPath);
+            if (File.Exists(candidate))
+                return Path.GetFullPath(candidate);
+        }
+
+        return romPath;
     }
 
     static int RunTestRom(string path, int seconds)
