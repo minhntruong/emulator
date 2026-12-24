@@ -21,6 +21,7 @@ Battery-backed RAM is saved next to the ROM as `<rom>.sav`.
 | Tab (hold) | Fast forward |
 | P | Pause; `.` steps one frame while paused |
 | F2 / F3 | Reset / power cycle |
+| F4 | Show / hide the overscan area (top and bottom 8 lines, hidden by default; start with `--overscan` to show it) |
 | F11 or Alt+Enter | Full screen |
 | Esc | Quit |
 

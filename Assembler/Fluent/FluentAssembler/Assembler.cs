@@ -44,12 +44,10 @@ public sealed class Assembler
         return this;
     }
 
-    /// <summary>
-    /// Moves the write cursor to <paramref name="address"/>, like a <c>.org</c> directive.
-    /// Moving forward leaves a gap of zero bytes; moving backward (but still at or after
-    /// the assembler's starting origin) lets you go back and patch/overwrite bytes already
-    /// emitted, e.g. to lay down the reset/IRQ/NMI vectors at the end of a fixed-size ROM.
-    /// </summary>
+    // Moves the write cursor to "address", like a ".org" directive.
+    // Moving forward leaves a gap of zero bytes; moving backward (but still at or after
+    // the assembler's starting origin) lets you go back and patch/overwrite bytes already
+    // emitted, e.g. to lay down the reset/IRQ/NMI vectors at the end of a fixed-size ROM.
     public Assembler Org(ushort address)
     {
         if (address < _origin)
@@ -62,18 +60,17 @@ public sealed class Assembler
         return this;
     }
 
-    /// <summary>Writes a single raw data byte (not an instruction), like a <c>.byte</c>/<c>.db</c> directive.</summary>
+    // Writes a single raw data byte (not an instruction), like a ".byte"/".db" directive.
     public Assembler Byte(byte value)
     {
         WriteByte(value);
         return this;
     }
 
-    /// <summary>
-    /// Writes a raw little-endian 16-bit value (not an instruction), like a <c>.word</c>/<c>.dw</c>
-    /// directive. Used for data tables and, notably, the reset/IRQ/NMI vectors at $FFFA-$FFFF,
-    /// which are just an address, not a <c>JMP</c> instruction.
-    /// </summary>
+    // Writes a raw little-endian 16-bit value (not an instruction), like a ".word"/".dw"
+    // directive. Used for data tables and, notably, the reset/IRQ/NMI vectors at $FFFA-$FFFF,
+    // which are just an address, not a "JMP" instruction.
+    
     public Assembler Word(Operand16 value)
     {
         if (value.IsResolvable(_labels16, out ushort resolved))
@@ -92,10 +89,8 @@ public sealed class Assembler
         return this;
     }
 
-    /// <summary>
-    /// Writes the NMI ($FFFA), reset ($FFFC) and IRQ ($FFFE) vectors, in the order the 6502
-    /// reads them, leaving the cursor at the end of memory. Vectors left out are written as $0000.
-    /// </summary>
+    // Writes the NMI ($FFFA), reset ($FFFC) and IRQ ($FFFE) vectors, in the order the 6502
+    // reads them, leaving the cursor at the end of memory. Vectors left out are written as $0000.
     public Assembler Vectors(Operand16 reset, Operand16? irq = null, Operand16? nmi = null)
     {
         Org(0xFFFA);
@@ -105,7 +100,7 @@ public sealed class Assembler
         return this;
     }
 
-    /// <summary>Writes a string as raw ASCII bytes followed by a 0 terminator, like a C-style <c>.asciiz</c> directive.</summary>
+    // Writes a string as raw ASCII bytes followed by a 0 terminator, like a C-style ".asciiz" directive.
     public Assembler Asciiz(string text)
     {
         foreach (char c in text)

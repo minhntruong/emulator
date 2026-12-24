@@ -8,6 +8,7 @@ public static class Program
 {
     // Usage:
     //   NesRef [rom.nes]                 run with the MonoGame front end
+    //   NesRef --overscan rom.nes        same, showing the top and bottom 8 lines a TV would hide (F4 toggles)
     //   NesRef --test rom.nes [seconds]  headless run of a blargg-style test ROM ($6000 status protocol)
     //   NesRef --nestest nestest.nes     headless nestest automation mode (start at $C000)
     //   NesRef --bench rom.nes [frames]  headless speed measurement
@@ -21,7 +22,8 @@ public static class Program
         if (args.Length >= 2 && args[0] == "--bench")
             return Bench(args[1], args.Length > 2 ? int.Parse(args[2]) : 600);
 
-        var argRom = args.FirstOrDefault();
+        bool showOverscan = args.Contains("--overscan");
+        var argRom = args.FirstOrDefault(a => a != "--overscan");
         if (argRom == null)
         {
             Console.WriteLine("ROM not provided");
@@ -30,7 +32,15 @@ public static class Program
 
         var romPath = SearchForRom(argRom);
 
-        using var game = new NesGame(romPath);
+        if (romPath == null)
+        {
+            Console.WriteLine($"ROM not found: {argRom}");
+            return 0;
+        }
+
+        Console.WriteLine($"Running {romPath}");
+
+        using var game = new NesGame(romPath, showOverscan);
         game.Run();
 
         Environment.Exit(0);
@@ -43,19 +53,90 @@ public static class Program
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "ROMs")
     ];
 
-    private static string SearchForRom(string romPath)
+    private static IEnumerable<string> GetRomFolders()
     {
-        if (File.Exists(romPath))
-            return Path.GetFullPath(romPath);
+        var currentDirectory = Environment.CurrentDirectory;
+        var currentPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(currentDirectory));
+        var pathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
+        yield return currentDirectory;
         foreach (var folder in RomFolders)
         {
-            var candidate = Path.Combine(folder, romPath);
-            if (File.Exists(candidate))
-                return Path.GetFullPath(candidate);
+            var folderPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder, currentDirectory));
+            if (!string.Equals(folderPath, currentPath, pathComparison))
+                yield return folder;
+        }
+    }
+
+    private record struct RomEntry(string Name, string Ext, string Path);
+
+    private static RomEntry[] BuildRomsList()
+    {
+        var roms = new List<RomEntry>();
+        foreach (var folder in GetRomFolders())
+        {
+            if (!Directory.Exists(folder))
+                continue;
+            foreach (var file in Directory.EnumerateFiles(folder, "*.nes", SearchOption.AllDirectories))
+            {
+                roms.Add(new RomEntry(Path.GetFileNameWithoutExtension(file), Path.GetExtension(file), file));
+            }
+        }
+        return roms.ToArray();
+    }
+
+    private static string? SearchForRom(string romPath)
+    {
+        var hasPathCharacters = 
+            romPath.IndexOfAny(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }) >= 0;
+
+        if (hasPathCharacters)
+        {
+            var fullPath = Path.GetFullPath(romPath);
+
+            if (File.Exists(fullPath))
+                return fullPath;
+
+            throw new FileNotFoundException($"ROM not found: {romPath}");
         }
 
-        return romPath;
+        var ext = Path.GetExtension(romPath);
+        var name = Path.GetFileNameWithoutExtension(romPath);
+
+        var roms = BuildRomsList();
+
+        string? closest = null;
+        string? exact = null;
+        
+        foreach (var rom in roms)
+        {
+            if (string.Equals(name, rom.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.Equals(ext, rom.Ext, StringComparison.OrdinalIgnoreCase))
+                {
+                    exact = rom.Path;
+                    break;
+                }
+                else
+                {
+                    if (closest == null)
+                       closest = rom.Path;
+                }
+            }
+            else if (rom.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase))
+            {
+                if (closest == null)
+                    closest = rom.Path;
+            }
+        }
+
+        if (exact != null)
+            return exact;
+
+        if (closest != null)
+            return closest;
+
+        return null;
     }
 
     static int RunTestRom(string path, int seconds)

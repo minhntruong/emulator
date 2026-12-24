@@ -26,6 +26,10 @@ public sealed class NesGame : Game
     string? _romPath;
     string _status = "Drop a .nes file onto the window";
 
+    // TVs hid roughly the top and bottom 8 lines, and games leave scroll garbage there.
+    const int OverscanLines = 8;
+    bool _showOverscan;
+
     bool _paused;
     KeyboardState _prevKeys;
     GamePadState _prevPad;
@@ -34,9 +38,10 @@ public sealed class NesGame : Game
     int _framesThisSecond;
     double _fps;
 
-    public NesGame(string? romPath)
+    public NesGame(string? romPath, bool showOverscan = false)
     {
         _romPath = romPath;
+        _showOverscan = showOverscan;
         _graphics = new GraphicsDeviceManager(this)
         {
             PreferredBackBufferWidth = Ppu.Width * Scale,
@@ -219,6 +224,9 @@ public sealed class NesGame : Game
             Exit();
 
         bool alt = keys.IsKeyDown(Keys.LeftAlt) || keys.IsKeyDown(Keys.RightAlt);
+        if (Pressed(Keys.F4))
+            _showOverscan = !_showOverscan;
+
         if (Pressed(Keys.F11) || (alt && Pressed(Keys.Enter)))
         {
             _graphics.ToggleFullScreen();
@@ -306,7 +314,9 @@ public sealed class NesGame : Game
         var viewport = GraphicsDevice.Viewport;
 
         // Largest 8:7 pixel-aspect image that fits the window (NES pixels are slightly wide).
-        const float aspect = Ppu.Width * 8f / 7f / Ppu.Height;
+        int crop = _showOverscan ? 0 : OverscanLines;
+        var source = new Rectangle(0, crop, Ppu.Width, Ppu.Height - 2 * crop);
+        float aspect = source.Width * 8f / 7f / source.Height;
         float w = viewport.Width, h = viewport.Width / aspect;
         if (h > viewport.Height)
         {
@@ -319,7 +329,7 @@ public sealed class NesGame : Game
         if (_nes != null)
         {
             _screen.SetData(_nes.Ppu.FrameBuffer);
-            _spriteBatch.Draw(_screen, dest, Color.White);
+            _spriteBatch.Draw(_screen, dest, source, Color.White);
         }
         else
         {

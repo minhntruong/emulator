@@ -19,9 +19,22 @@
     <Project Path="Cpu/Claude/Claude6502.Tests/Claude6502.Tests.csproj" />
     <Project Path="Cpu/Claude/Claude6502/Claude6502.csproj" Id="d3e63477-ee19-4ca1-af52-09f85c7a9a55" />
   </Folder>
+  <Folder Name="/Cpu/FSM/">
+    <Project Path="FSM/Fsm6502/Fsm6502.csproj" Id="d081e292-6d0d-4628-bc6d-baa4929e87cb" />
+  </Folder>
   <Folder Name="/Cpu/GateByGate/">
     <Project Path="Cpu/GateByGate/Cpu6502.Tests/Cpu6502.Tests.csproj" />
     <Project Path="Cpu/GateByGate/Cpu6502_10/Cpu6502_10.csproj" />
+  </Folder>
+  <Folder Name="/Cpu/Minh/" />
+  <Folder Name="/Cpu/Minh/Progress/">
+    <Project Path="Cpu/Minh/Progress/Minh6502_01/Minh6502_01.csproj" />
+    <Project Path="Cpu/Minh/Progress/Minh6502_02/Minh6502_02.csproj" />
+    <Project Path="Cpu/Minh/Progress/Minh6502_Core/Minh6502_Core.csproj" Id="9737bf11-c42c-4bd1-9595-5ff36cf8907b" />
+  </Folder>
+  <Folder Name="/Cpu/Minh/Ref/">
+    <Project Path="Cpu/Minh/Ref/Minh6502.Tests/Minh6502.Tests.csproj" />
+    <Project Path="Cpu/Minh/Ref/Minh6502/Minh6502.csproj" />
   </Folder>
   <Folder Name="/Crtc/">
     <Project Path="Crtc/Crtc6545Tests/Crtc6545Tests.csproj" />
@@ -42,6 +55,10 @@
   </Folder>
   <Folder Name="/Machines/Nes/">
     <Project Path="Machines/Nes/Nes.csproj" Id="3557b220-bbb8-4254-9a25-657efed2eb73" />
+  </Folder>
+  <Folder Name="/Machines/Minh/" />
+  <Folder Name="/Machines/Minh/Progress/">
+    <Project Path="Machines/Minh/Progress/Minh_01/Minh_01.csproj" Id="f15a4bf6-a09e-4e46-97eb-2511e91557dc" />
   </Folder>
   <Folder Name="/Machines/Nes-Ref/">
     <Project Path="Machines/Nes-Ref/NesRef.csproj" />

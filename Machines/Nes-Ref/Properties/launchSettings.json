@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "NesRef": {
+      "commandName": "Project",
+      "commandLineArgs": "crisis"
+    }
+  }
+}
