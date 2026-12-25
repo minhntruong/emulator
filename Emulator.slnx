@@ -59,10 +59,9 @@
     <Project Path="Machines/Minh/CpuProgress/Minh6502_Core/Minh6502_Core.csproj" />
     <Project Path="Machines/Minh/CpuProgress/Minh_01/Minh_01.csproj" />
   </Folder>
-  <Folder Name="/Machines/Minh/NesProgress/" />
-  <Folder Name="/Machines/Minh/NesProgress/01/">
-    <Project Path="Machines/Minh/NesProgress/01/R2C02/R2C02.csproj" />
-    <Project Path="Machines/Minh/NesProgress/01/R2C02Viewer/R2C02Viewer.csproj" />
+  <Folder Name="/Machines/Minh/NesProgress/">
+    <Project Path="Machines/Minh/NesProgress/R2C02Viewer/R2C02Viewer.csproj" />
+    <Project Path="Machines/Minh/NesProgress/R2C02_01/R2C02_01.csproj" />
   </Folder>
   <Folder Name="/Machines/Nes-Ref/">
     <Project Path="Machines/Nes-Ref/NesRef.csproj" />

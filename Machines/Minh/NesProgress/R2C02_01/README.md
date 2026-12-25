@@ -1,0 +1,1 @@
+Minimal PPU implementation to display background color 0

@@ -1,4 +1,4 @@
-namespace R2C02;
+namespace R2C02_01;
 
 // Just enough of a 2C02 to output a picture: it counts dots and scanlines, and every visible
 // pixel is the backdrop color. This is what the real chip shows when both the background and

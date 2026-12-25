@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
-using R2C02;
+using R2C02_01;
 
 namespace R2C02Viewer;
 
