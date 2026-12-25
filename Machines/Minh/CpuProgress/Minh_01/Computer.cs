@@ -1,5 +1,4 @@
-﻿using Minh6502_00;
-using Minh6502_Core;
+﻿using Minh6502_Core;
 
 namespace Minh_01;
 

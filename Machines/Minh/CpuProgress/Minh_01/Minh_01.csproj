@@ -11,9 +11,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\..\Cpu\Minh\Progress\Minh6502_01\Minh6502_01.csproj" />
-    <ProjectReference Include="..\..\..\..\Cpu\Minh\Progress\Minh6502_02\Minh6502_02.csproj" />
-    <ProjectReference Include="..\..\..\..\Cpu\Minh\Progress\Minh6502_Core\Minh6502_Core.csproj" />
+    <ProjectReference Include="..\Minh6502_01\Minh6502_01.csproj" />
+    <ProjectReference Include="..\Minh6502_02\Minh6502_02.csproj" />
+    <ProjectReference Include="..\Minh6502_Core\Minh6502_Core.csproj" />
   </ItemGroup>
 
 </Project>
