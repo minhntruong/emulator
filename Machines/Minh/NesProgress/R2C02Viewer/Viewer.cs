@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
-using R2C02_01;
+using R2C02_02;
 
 namespace R2C02Viewer;
 
@@ -12,7 +12,7 @@ public class Viewer : Game
 
     private const double FramesPerSecond = 60.0988;
 
-    private readonly Ppu _ppu = new();
+    private readonly Ppu _ppu = new(TestTile.Chr(), TestTile.Nametable());
     private readonly Color[] _pixels = new Color[Ppu.Width * Ppu.Height];
 
     private SpriteBatch _spriteBatch = null!;

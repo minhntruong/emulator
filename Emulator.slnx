@@ -62,6 +62,7 @@
   <Folder Name="/Machines/Minh/NesProgress/">
     <Project Path="Machines/Minh/NesProgress/R2C02Viewer/R2C02Viewer.csproj" />
     <Project Path="Machines/Minh/NesProgress/R2C02_01/R2C02_01.csproj" />
+    <Project Path="Machines/Minh/NesProgress/R2C02_02/R2C02_02.csproj" Id="ecd5e158-4f06-47b4-8c85-5a8511290b30" />
   </Folder>
   <Folder Name="/Machines/Nes-Ref/">
     <Project Path="Machines/Nes-Ref/NesRef.csproj" />

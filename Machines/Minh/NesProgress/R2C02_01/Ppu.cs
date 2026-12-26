@@ -13,7 +13,7 @@ public class Ppu
     public const int DotsPerScanline = 341;
     public const int ScanlinesPerFrame = 262;
 
-    private const byte Black = 0x0F;
+    protected const byte Black = 0x0F;
 
     // Where the beam is: the dot that the last Tick put out.
     // It starts on the last dot of a frame, so the first Tick begins a new one.
@@ -47,6 +47,6 @@ public class Ppu
     //
     // Each entry is a 6-bit color code ($00-$3F). At power-on the real chip holds unpredictable
     // values; here the backdrop is red ($16) and the rest are $00.
-    private readonly byte[] _palette = [0x16, .. new byte[31]];
+    protected readonly byte[] _palette = [0x16, .. new byte[31]];
 
 }
